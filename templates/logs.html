@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Просмотр логов - Система отчётов</title>
+    <link rel="icon" type="image/svg+xml" href="/static/logo_sfr.svg">
+    <link href="{{ url_for('static', filename='bootstrap-5.3.6-dist/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='fontawesome-free-6.7.2-web/css/all.min.css') }}" rel="stylesheet">
+    <script src="{{ url_for('static', filename='notifications.js') }}"></script>
+</head>
+<body>
+    <!-- Переключатель темы -->
+    <button class="theme-toggle" onclick="toggleTheme()" title="Переключить тему">
+        <i class="fas fa-moon" id="theme-icon"></i>
+    </button>
+
+    <!-- Заголовок -->
+    <div class="header-flex">
+        <img src="/static/logo_sfr.svg" alt="СФР" class="header-logo">
+        <h1 class="header-title">Просмотр логов</h1>
+        <div class="header-spacer">
+            <a href="{{ url_for('index') }}" class="btn btn-outline-light btn-sm">
+                <i class="fas fa-home"></i> Главная
+            </a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-12">
+                <h2>
+                    <i class="fas fa-file-lines text-primary me-2"></i>
+                    Доступные каталоги с логами
+                </h2>
+            </div>
+        </div>
+        
+        {% if directories %}
+            <div class="row row-cols-1 row-cols-md-3 g-4">
+                {% for directory in directories %}
+                    <div class="col">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h5 class="card-title d-flex align-items-center">
+                                    <i class="fas fa-folder text-warning me-2"></i>
+                                    {{ directory }}
+                                </h5>
+                                <p class="card-text text-muted">Каталог с лог-файлами</p>
+                            </div>
+                            <div class="card-footer d-flex justify-content-end">
+                                <a href="{{ url_for('logs_directory', directory=directory) }}" class="btn btn-primary">
+                                    <i class="fas fa-folder-open me-2"></i>Открыть
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
+                    <h4>Логи не найдены</h4>
+                    <p class="text-muted">Нет доступных директорий с логами. Логи появятся после запуска скриптов и других операций.</p>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // Функция переключения темы
+        function toggleTheme() {
+            const body = document.body;
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (body.classList.contains('dark-theme')) {
+                body.classList.remove('dark-theme');
+                themeIcon.className = 'fas fa-moon';
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.classList.add('dark-theme');
+                themeIcon.className = 'fas fa-sun';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Загрузка сохраненной темы
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTheme = localStorage.getItem('theme');
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-theme');
+                themeIcon.className = 'fas fa-sun';
+            } else {
+                document.body.classList.remove('dark-theme');
+                themeIcon.className = 'fas fa-moon';
+            }
+        });
+
+        // Инициализация уведомлений
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.notifications) {
+                window.notifications.init();
+            }
+        });
+    </script>
+</body>
+</html> 

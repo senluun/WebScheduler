@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Поиск - Система отчётов</title>
+    <link rel="icon" type="image/svg+xml" href="/static/logo_sfr.svg">
+    <link href="{{ url_for('static', filename='bootstrap-5.3.6-dist/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='fontawesome-free-6.7.2-web/css/all.min.css') }}" rel="stylesheet">
+    <style>
+        .search-header {
+            background: linear-gradient(135deg, #1e88e5, #1565c0);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+        
+        .search-form {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+        
+        .search-input {
+            border-radius: 25px;
+            border: 2px solid #e0e0e0;
+            padding: 0.75rem 1.5rem;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .search-input:focus {
+            border-color: #1e88e5;
+            box-shadow: 0 0 0 0.2rem rgba(30, 136, 229, 0.25);
+        }
+        
+        .search-btn {
+            border-radius: 25px;
+            padding: 0.75rem 2rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #1e88e5, #1565c0);
+            border: none;
+            transition: all 0.3s ease;
+        }
+        
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(30, 136, 229, 0.4);
+        }
+        
+        .result-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            border-left: 4px solid #1e88e5;
+        }
+        
+        .result-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+        
+        .result-icon {
+            font-size: 2rem;
+            margin-right: 1rem;
+        }
+        
+        .result-type-file { color: #1e88e5; }
+        .result-type-sql { color: #43a047; }
+        .result-type-script { color: #fbc02d; }
+        .result-type-log { color: #e53935; }
+        
+        .no-results {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+        
+        .no-results i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        
+        .search-stats {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <img src="/static/logo_sfr.svg" alt="СФР" height="40" class="me-2">
+                <span class="fw-bold">Система отчётов</span>
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/"><i class="fas fa-home me-1"></i>Главная</a>
+                <a class="nav-link" href="/dashboard"><i class="fas fa-chart-line me-1"></i>Дашборд</a>
+                <a class="nav-link" href="/sql_scripts"><i class="fas fa-database me-1"></i>SQL</a>
+                <a class="nav-link" href="/scripts"><i class="fas fa-cogs me-1"></i>Скрипты</a>
+                <a class="nav-link" href="/logs"><i class="fas fa-file-alt me-1"></i>Логи</a>
+                <a class="nav-link" href="/logout"><i class="fas fa-sign-out-alt me-1"></i>Выход</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Заголовок поиска -->
+    <div class="search-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="display-6 mb-2">
+                        <i class="fas fa-search me-3"></i>
+                        Поиск по системе
+                    </h1>
+                    <p class="mb-0">Найдите файлы, скрипты и логи в системе</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <a href="/dashboard" class="btn btn-outline-light">
+                        <i class="fas fa-arrow-left me-2"></i>
+                        Вернуться к дашборду
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Форма поиска -->
+        <div class="search-form">
+            <form method="GET" action="/search">
+                <div class="row align-items-end">
+                    <div class="col-md-6">
+                        <label for="q" class="form-label">Поисковый запрос</label>
+                        <input type="text" class="form-control search-input" id="q" name="q" 
+                               value="{{ query }}" placeholder="Введите название файла, скрипта или лога...">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="category" class="form-label">Категория</label>
+                        <select class="form-select" id="category" name="category">
+                            <option value="all" {% if category == 'all' %}selected{% endif %}>Все категории</option>
+                            <option value="files" {% if category == 'files' %}selected{% endif %}>Файлы</option>
+                            <option value="scripts" {% if category == 'scripts' %}selected{% endif %}>Скрипты</option>
+                            <option value="logs" {% if category == 'logs' %}selected{% endif %}>Логи</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary search-btn w-100">
+                            <i class="fas fa-search me-2"></i>
+                            Найти
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Статистика поиска -->
+        {% if query %}
+        <div class="search-stats">
+            <h5 class="mb-2">
+                <i class="fas fa-info-circle me-2"></i>
+                Результаты поиска
+            </h5>
+            <p class="mb-0">
+                Найдено <strong>{{ results|length }}</strong> результатов для запроса 
+                <strong>"{{ query }}"</strong> в категории 
+                <strong>{{ {'all': 'Все', 'files': 'Файлы', 'scripts': 'Скрипты', 'logs': 'Логи'}[category] }}</strong>
+            </p>
+        </div>
+        {% endif %}
+
+        <!-- Результаты поиска -->
+        {% if results %}
+            {% for result in results %}
+            <div class="result-card">
+                <div class="d-flex align-items-center">
+                    <div class="result-icon">
+                        {% if result.type == 'file' %}
+                            <i class="fas fa-file-alt result-type-file"></i>
+                        {% elif result.type == 'sql' %}
+                            <i class="fas fa-database result-type-sql"></i>
+                        {% elif result.type == 'script' %}
+                            <i class="fas fa-cogs result-type-script"></i>
+                        {% elif result.type == 'log' %}
+                            <i class="fas fa-file-alt result-type-log"></i>
+                        {% endif %}
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">
+                            <a href="{{ result.path }}" class="text-decoration-none">
+                                {{ result.name }}
+                            </a>
+                        </h5>
+                        <p class="text-muted mb-1">
+                            <i class="fas fa-folder me-1"></i>
+                            {{ result.section }}
+                        </p>
+                        {% if result.updated != 'N/A' %}
+                        <small class="text-muted">
+                            <i class="fas fa-clock me-1"></i>
+                            Обновлено: {{ result.updated }}
+                        </small>
+                        {% endif %}
+                    </div>
+                    <div class="ms-3">
+                        <a href="{{ result.path }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-external-link-alt me-1"></i>
+                            Открыть
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% elif query %}
+            <div class="no-results">
+                <i class="fas fa-search"></i>
+                <h4>Результаты не найдены</h4>
+                <p>Попробуйте изменить поисковый запрос или категорию</p>
+                <div class="mt-3">
+                    <a href="/search" class="btn btn-primary">
+                        <i class="fas fa-search me-2"></i>
+                        Новый поиск
+                    </a>
+                </div>
+            </div>
+        {% else %}
+            <div class="no-results">
+                <i class="fas fa-search"></i>
+                <h4>Введите поисковый запрос</h4>
+                <p>Начните поиск, введя название файла, скрипта или лога</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <script src="/static/bootstrap-5.3.6-dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Автофокус на поле поиска
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('q');
+            if (searchInput && !searchInput.value) {
+                searchInput.focus();
+            }
+        });
+
+        // Анимация результатов
+        document.addEventListener('DOMContentLoaded', function() {
+            const results = document.querySelectorAll('.result-card');
+            results.forEach((result, index) => {
+                result.style.opacity = '0';
+                result.style.transform = 'translateY(20px)';
+                
+                setTimeout(() => {
+                    result.style.transition = 'all 0.5s ease';
+                    result.style.opacity = '1';
+                    result.style.transform = 'translateY(0)';
+                }, index * 100);
+            });
+        });
+    </script>
+</body>
+</html> 

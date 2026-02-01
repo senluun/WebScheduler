@@ -1,0 +1,22 @@
+# Конфигурация Flask
+FLASK_ENV=development
+SECRET_KEY=your-secret-key-here
+
+# Настройки безопасности
+SESSION_COOKIE_SECURE=False
+SESSION_COOKIE_HTTPONLY=True
+SESSION_COOKIE_SAMESITE=Lax
+
+# Rate limiting
+MAX_LOGIN_ATTEMPTS=5
+LOGIN_TIMEOUT=300
+
+# Пути к файлам
+SQL_SCRIPTS_DIR=C:\Users\101-4433\AppData\Roaming\DBeaverData\workspace6\General\Scripts
+
+# Логирование
+LOG_LEVEL=INFO
+LOG_FILE=logs/app.log
+
+# Размеры файлов
+MAX_FILE_SIZE=52428800 

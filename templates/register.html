@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация - Система отчётов</title>
+    <link rel="icon" type="image/svg+xml" href="/static/logo_sfr.svg">
+    <link href="{{ url_for('static', filename='bootstrap-5.3.6-dist/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='fontawesome-free-6.7.2-web/css/all.min.css') }}" rel="stylesheet">
+    <script src="{{ url_for('static', filename='notifications.js') }}"></script>
+    <style>
+        .register-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .register-card {
+            background: var(--light-card);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(30,136,229,0.12);
+            border: 1px solid rgba(30,136,229,0.1);
+            max-width: 450px;
+            width: 100%;
+            padding: 2rem;
+        }
+        .dark-theme .register-card {
+            background: var(--dark-card);
+            border-color: var(--dark-border);
+        }
+        .register-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .register-logo {
+            height: 60px;
+            margin-bottom: 1rem;
+        }
+        .register-title {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+        .register-subtitle {
+            color: var(--light-text-secondary);
+            font-size: 0.95rem;
+        }
+        .dark-theme .register-subtitle {
+            color: var(--dark-text-secondary);
+        }
+        .form-floating {
+            margin-bottom: 1rem;
+        }
+        .form-floating .form-control {
+            border-radius: 12px;
+            border: 2px solid var(--light-border);
+            padding: 1rem 0.75rem;
+            font-size: 1rem;
+        }
+        .dark-theme .form-floating .form-control {
+            border-color: var(--dark-border);
+        }
+        .form-floating .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(30, 136, 229, 0.25);
+        }
+        .form-floating label {
+            color: var(--light-text-secondary);
+            padding: 1rem 0.75rem;
+        }
+        .dark-theme .form-floating label {
+            color: var(--dark-text-secondary);
+        }
+        .btn-register {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            border-radius: 12px;
+            padding: 0.75rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            color: white;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+        .btn-register:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(30, 136, 229, 0.3);
+            color: white;
+        }
+        .login-link {
+            text-align: center;
+            margin-top: 1.5rem;
+        }
+        .login-link a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .login-link a:hover {
+            text-decoration: underline;
+        }
+        .alert {
+            border-radius: 12px;
+            border: none;
+            margin-bottom: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Переключатель темы -->
+    <button class="theme-toggle" onclick="toggleTheme()" title="Переключить тему">
+        <i class="fas fa-moon" id="theme-icon"></i>
+    </button>
+
+    <div class="register-container">
+        <div class="register-card">
+            <div class="register-header">
+                <img src="/static/logo_sfr.svg" alt="СФР" class="register-logo">
+                <h1 class="register-title">Регистрация</h1>
+                <p class="register-subtitle">Создайте новую учетную запись</p>
+            </div>
+
+            {% if error %}
+                <div class="alert alert-danger" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    {{ error }}
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('register') }}">
+                {{ form.csrf_token }}
+                
+                <div class="form-floating">
+                    <input type="text" class="form-control" id="username" name="username" placeholder="Имя пользователя" required autofocus>
+                    <label for="username">
+                        <i class="fas fa-user me-2"></i>Имя пользователя
+                    </label>
+                </div>
+
+                <div class="form-floating">
+                    <input type="password" class="form-control" id="password" name="password" placeholder="Пароль" required>
+                    <label for="password">
+                        <i class="fas fa-lock me-2"></i>Пароль
+                    </label>
+                </div>
+
+                <div class="form-floating">
+                    <input type="password" class="form-control" id="password2" name="password2" placeholder="Подтвердите пароль" required>
+                    <label for="password2">
+                        <i class="fas fa-lock me-2"></i>Подтвердите пароль
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-register">
+                    <i class="fas fa-user-plus me-2"></i>Зарегистрироваться
+                </button>
+            </form>
+
+            <div class="login-link">
+                <a href="{{ url_for('login') }}">
+                    <i class="fas fa-sign-in-alt me-1"></i>
+                    Уже есть аккаунт? Войти
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Функция переключения темы
+        function toggleTheme() {
+            const body = document.body;
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (body.classList.contains('dark-theme')) {
+                body.classList.remove('dark-theme');
+                themeIcon.className = 'fas fa-moon';
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.classList.add('dark-theme');
+                themeIcon.className = 'fas fa-sun';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Загрузка сохраненной темы
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTheme = localStorage.getItem('theme');
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-theme');
+                themeIcon.className = 'fas fa-sun';
+            } else {
+                document.body.classList.remove('dark-theme');
+                themeIcon.className = 'fas fa-moon';
+            }
+        });
+
+        // Инициализация уведомлений
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.notifications) {
+                window.notifications.init();
+            }
+        });
+
+        // Автофокус на первое поле
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('username').focus();
+        });
+    </script>
+</body>
+</html> 

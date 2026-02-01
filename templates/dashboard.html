@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дашборд - Система отчётов</title>
+    <link rel="icon" type="image/svg+xml" href="/static/logo_sfr.svg">
+    <link href="{{ url_for('static', filename='bootstrap-5.3.6-dist/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='fontawesome-free-6.7.2-web/css/all.min.css') }}" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #1e88e5;
+            --secondary-color: #1565c0;
+            --success-color: #43a047;
+            --warning-color: #fbc02d;
+            --danger-color: #e53935;
+            --dark-bg: #1a1a1a;
+            --dark-card: #2d2d2d;
+            --dark-text: #ffffff;
+            --dark-text-secondary: #b0b0b0;
+            --dark-border: #404040;
+        }
+
+        body.dark-theme {
+            background: var(--dark-bg);
+            color: var(--dark-text);
+        }
+
+        .dark-theme .card {
+            background: var(--dark-card);
+            border-color: var(--dark-border);
+            color: var(--dark-text);
+        }
+
+        .dark-theme .navbar {
+            background: var(--dark-card) !important;
+            border-bottom: 1px solid var(--dark-border);
+        }
+
+        .dark-theme .btn-outline-primary {
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .dark-theme .btn-outline-primary:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .stats-card {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(30, 136, 229, 0.3);
+        }
+
+        .stats-icon {
+            font-size: 2.5rem;
+            opacity: 0.8;
+        }
+
+        .stats-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 0.5rem 0;
+        }
+
+        .stats-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .recent-activity {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .activity-item {
+            padding: 0.75rem;
+            border-left: 3px solid var(--primary-color);
+            margin-bottom: 0.5rem;
+            background: rgba(30, 136, 229, 0.05);
+            border-radius: 0 8px 8px 0;
+        }
+
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: var(--primary-color);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(30, 136, 229, 0.4);
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .quick-action-btn {
+            background: var(--dark-card);
+            border: 1px solid var(--dark-border);
+            color: var(--dark-text);
+            padding: 1rem;
+            border-radius: 10px;
+            text-decoration: none;
+            text-align: center;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .quick-action-btn:hover {
+            background: var(--primary-color);
+            color: white;
+            transform: translateY(-2px);
+            text-decoration: none;
+        }
+
+        .quick-action-icon {
+            font-size: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .quick-actions {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="dark-theme">
+    <!-- Переключатель темы -->
+    <button class="theme-toggle" onclick="toggleTheme()" title="Переключить тему">
+        <i class="fas fa-moon"></i>
+    </button>
+
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <img src="/static/logo_sfr.svg" alt="СФР" height="40" class="me-2">
+                <span class="fw-bold">Система отчётов</span>
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/"><i class="fas fa-home me-1"></i>Главная</a>
+                <a class="nav-link" href="/sql_scripts"><i class="fas fa-database me-1"></i>SQL</a>
+                <a class="nav-link" href="/scripts"><i class="fas fa-cogs me-1"></i>Скрипты</a>
+                <a class="nav-link" href="/logs"><i class="fas fa-file-alt me-1"></i>Логи</a>
+                <a class="nav-link" href="/logout"><i class="fas fa-sign-out-alt me-1"></i>Выход</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Приветствие -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1 class="display-6 mb-3">
+                    <i class="fas fa-chart-line me-2"></i>
+                    Добро пожаловать, {{ current_user }}!
+                </h1>
+                <p class="text-muted">Обзор системы и статистика</p>
+            </div>
+        </div>
+
+        <!-- Статистика -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stats-number">{{ stats.total_files }}</div>
+                            <div class="stats-label">Всего файлов</div>
+                        </div>
+                        <i class="fas fa-file-alt stats-icon"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stats-number">{{ stats.active_scripts }}</div>
+                            <div class="stats-label">Активные скрипты</div>
+                        </div>
+                        <i class="fas fa-play-circle stats-icon"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stats-number">{{ stats.sql_files }}</div>
+                            <div class="stats-label">SQL скриптов</div>
+                        </div>
+                        <i class="fas fa-database stats-icon"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stats-number">{{ stats.log_entries }}</div>
+                            <div class="stats-label">Записей в логах</div>
+                        </div>
+                        <i class="fas fa-list-alt stats-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Быстрые действия -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h4 class="mb-3"><i class="fas fa-bolt me-2"></i>Быстрые действия</h4>
+                <div class="quick-actions">
+                    <a href="/section/life_events" class="quick-action-btn">
+                        <i class="fas fa-heartbeat quick-action-icon"></i>
+                        <span>Жизненные события</span>
+                    </a>
+                    <a href="/section/notifications" class="quick-action-btn">
+                        <i class="fas fa-bell quick-action-icon"></i>
+                        <span>Уведомления</span>
+                    </a>
+                    <a href="/sql_scripts" class="quick-action-btn">
+                        <i class="fas fa-database quick-action-icon"></i>
+                        <span>SQL редактор</span>
+                    </a>
+                    <a href="/scripts" class="quick-action-btn">
+                        <i class="fas fa-cogs quick-action-icon"></i>
+                        <span>Управление скриптами</span>
+                    </a>
+                    <a href="/logs" class="quick-action-btn">
+                        <i class="fas fa-file-alt quick-action-icon"></i>
+                        <span>Просмотр логов</span>
+                    </a>
+                    <a href="#" class="quick-action-btn" onclick="showSearchModal()">
+                        <i class="fas fa-search quick-action-icon"></i>
+                        <span>Поиск</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Последняя активность и системная информация -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-history me-2"></i>Последняя активность</h5>
+                    </div>
+                    <div class="card-body recent-activity">
+                        {% for activity in recent_activities %}
+                        <div class="activity-item">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>{{ activity.action }}</strong>
+                                    <br>
+                                    <small class="text-muted">{{ activity.description }}</small>
+                                </div>
+                                <small class="text-muted">{{ activity.time }}</small>
+                            </div>
+                        </div>
+                        {% else %}
+                        <p class="text-muted text-center">Нет активности</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Системная информация</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-6">
+                                <p><strong>Пользователь:</strong><br>{{ current_user }}</p>
+                                <p><strong>Время входа:</strong><br>{{ login_time }}</p>
+                            </div>
+                            <div class="col-6">
+                                <p><strong>Версия системы:</strong><br>1.0.0</p>
+                                <p><strong>Статус:</strong><br><span class="badge bg-success">Онлайн</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно поиска -->
+    <div class="modal fade" id="searchModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-search me-2"></i>Поиск</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="searchForm">
+                        <div class="mb-3">
+                            <label for="searchQuery" class="form-label">Поисковый запрос</label>
+                            <input type="text" class="form-control" id="searchQuery" placeholder="Введите запрос...">
+                        </div>
+                        <div class="mb-3">
+                            <label for="searchCategory" class="form-label">Категория</label>
+                            <select class="form-select" id="searchCategory">
+                                <option value="all">Все</option>
+                                <option value="files">Файлы</option>
+                                <option value="scripts">Скрипты</option>
+                                <option value="logs">Логи</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" onclick="performSearch()">Найти</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/bootstrap-5.3.6-dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Переключение темы
+        function toggleTheme() {
+            const body = document.body;
+            const icon = document.querySelector('.theme-toggle i');
+            
+            if (body.classList.contains('dark-theme')) {
+                body.classList.remove('dark-theme');
+                icon.className = 'fas fa-sun';
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.classList.add('dark-theme');
+                icon.className = 'fas fa-moon';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Загрузка сохраненной темы
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTheme = localStorage.getItem('theme');
+            const icon = document.querySelector('.theme-toggle i');
+            
+            if (savedTheme === 'light') {
+                document.body.classList.remove('dark-theme');
+                icon.className = 'fas fa-sun';
+            } else {
+                document.body.classList.add('dark-theme');
+                icon.className = 'fas fa-moon';
+            }
+        });
+
+        // Поиск
+        function showSearchModal() {
+            new bootstrap.Modal(document.getElementById('searchModal')).show();
+        }
+
+        function performSearch() {
+            const query = document.getElementById('searchQuery').value;
+            const category = document.getElementById('searchCategory').value;
+            
+            if (query.trim()) {
+                window.location.href = `/search?q=${encodeURIComponent(query)}&category=${category}`;
+            }
+        }
+
+        // Анимации при загрузке
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.stats-card, .quick-action-btn');
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                
+                setTimeout(() => {
+                    card.style.transition = 'all 0.5s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 100);
+            });
+        });
+    </script>
+</body>
+</html> 

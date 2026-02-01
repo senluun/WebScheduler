@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление скриптами - Система отчётов</title>
+    <link rel="icon" type="image/svg+xml" href="/static/logo_sfr.svg">
+    <link href="{{ url_for('static', filename='bootstrap-5.3.6-dist/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='fontawesome-free-6.7.2-web/css/all.min.css') }}" rel="stylesheet">
+    <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+    <style>
+        .script-item {
+            border-left: 5px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .script-running {
+            border-left: 5px solid var(--success-color);
+            background-color: rgba(67, 160, 71, 0.05);
+        }
+        .dark-theme .script-running {
+            background-color: rgba(67, 160, 71, 0.1);
+        }
+        .script-stopped {
+            border-left: 5px solid #6c757d;
+        }
+        .script-status-badge {
+            width: 90px;
+            text-align: center;
+        }
+        .script-name {
+            font-weight: 500;
+            font-size: 1.1rem;
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-running {
+            background-color: var(--success-color);
+            box-shadow: 0 0 0 rgba(67, 160, 71, 0.4);
+            animation: pulse 2s infinite;
+        }
+        .status-stopped {
+            background-color: #6c757d;
+        }
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(67, 160, 71, 0.4);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(67, 160, 71, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(67, 160, 71, 0);
+            }
+        }
+        .script-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .script-details {
+            font-size: 0.9rem;
+            color: var(--light-text-secondary);
+            margin-top: 5px;
+        }
+        .dark-theme .script-details {
+            color: var(--dark-text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Переключатель темы -->
+    <button class="theme-toggle" onclick="toggleTheme()" title="Переключить тему">
+        <i class="fas fa-moon" id="theme-icon"></i>
+    </button>
+
+    <!-- Заголовок -->
+    <div class="header-flex">
+        <img src="/static/logo_sfr.svg" alt="СФР" class="header-logo">
+        <h1 class="header-title">Управление скриптами</h1>
+        <div class="header-spacer">
+            <a href="{{ url_for('index') }}" class="btn btn-outline-light btn-sm">
+                <i class="fas fa-home"></i> Главная
+            </a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Обратите внимание:</strong> На этой странице вы можете запускать и останавливать скрипты. 
+                    Запущенные скрипты выделены зеленым цветом и мигающим индикатором.
+                </div>
+            </div>
+        </div>
+        
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2>Список доступных скриптов</h2>
+            <div class="d-flex align-items-center">
+                <div class="me-3"><span class="status-indicator status-running"></span> Запущен</div>
+                <div><span class="status-indicator status-stopped"></span> Остановлен</div>
+            </div>
+        </div>
+
+        {% if scripts %}
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-play me-2"></i>Запущенные скрипты</h5>
+                </div>
+                <ul class="list-group list-group-flush" id="running-scripts">
+                    <li class="list-group-item text-center py-3 text-muted" id="no-running-scripts">
+                        <i class="fas fa-info-circle me-2"></i>Нет запущенных скриптов
+                    </li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-list me-2"></i>Все скрипты</h5>
+                </div>
+                <ul class="list-group list-group-flush" id="all-scripts">
+                    {% for script in scripts %}
+                    <li class="list-group-item script-item script-stopped" data-script="{{ script }}">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <div class="script-name">{{ script }}</div>
+                                <div class="script-details">
+                                    <i class="fas fa-file-code me-1"></i>Python скрипт
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <span class="badge bg-secondary script-status-badge" data-status="stopped">
+                                    <i class="fas fa-stop me-1"></i>Остановлен
+                                </span>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="script-actions">
+                                    <button class="btn btn-success btn-sm run-script" data-script="{{ script }}">
+                                        <i class="fas fa-play me-1"></i>Запустить
+                                    </button>
+                                    <button class="btn btn-danger btn-sm stop-script" data-script="{{ script }}" style="display: none;">
+                                        <i class="fas fa-stop me-1"></i>Остановить
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% else %}
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
+                    <h4>Скрипты не найдены</h4>
+                    <p class="text-muted">В папке scripts не найдено Python файлов.</p>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // Функция переключения темы
+        function toggleTheme() {
+            const body = document.body;
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (body.classList.contains('dark-theme')) {
+                body.classList.remove('dark-theme');
+                themeIcon.className = 'fas fa-moon';
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.classList.add('dark-theme');
+                themeIcon.className = 'fas fa-sun';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Загрузка сохраненной темы
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTheme = localStorage.getItem('theme');
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-theme');
+                themeIcon.className = 'fas fa-sun';
+            } else {
+                document.body.classList.remove('dark-theme');
+                themeIcon.className = 'fas fa-moon';
+            }
+        });
+
+        // Инициализация уведомлений
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.notifications) {
+                window.notifications.init();
+            }
+        });
+
+        // Остальной JavaScript код остается без изменений
+        document.addEventListener('DOMContentLoaded', function() {
+            updateScriptsStatus();
+            setInterval(updateScriptsStatus, 5000);
+            
+            // Обработчики кнопок запуска/остановки
+            document.querySelectorAll('.run-script').forEach(button => {
+                button.addEventListener('click', function() {
+                    const scriptName = this.getAttribute('data-script');
+                    runScript(scriptName);
+                });
+            });
+            
+            document.querySelectorAll('.stop-script').forEach(button => {
+                button.addEventListener('click', function() {
+                    const scriptName = this.getAttribute('data-script');
+                    stopScript(scriptName);
+                });
+            });
+        });
+
+        function updateScriptsStatus() {
+            fetch('/api/scripts_status')
+                .then(response => response.json())
+                .then(data => {
+                    updateScriptsList(data);
+                })
+                .catch(error => {
+                    console.error('Ошибка при получении статуса скриптов:', error);
+                });
+        }
+
+        function updateScriptsList(scriptsData) {
+            const allScripts = document.querySelectorAll('#all-scripts .script-item');
+            const runningScripts = document.getElementById('running-scripts');
+            const noRunningScripts = document.getElementById('no-running-scripts');
+            
+            // Очищаем список запущенных скриптов
+            runningScripts.innerHTML = '';
+            if (noRunningScripts) {
+                noRunningScripts.remove();
+            }
+            
+            allScripts.forEach(scriptItem => {
+                const scriptName = scriptItem.getAttribute('data-script');
+                const isRunning = scriptsData.some(script => script.name === scriptName && script.status === 'running');
+                
+                const statusBadge = scriptItem.querySelector('.script-status-badge');
+                const runButton = scriptItem.querySelector('.run-script');
+                const stopButton = scriptItem.querySelector('.stop-script');
+                
+                if (isRunning) {
+                    scriptItem.classList.remove('script-stopped');
+                    scriptItem.classList.add('script-running');
+                    statusBadge.className = 'badge bg-success script-status-badge';
+                    statusBadge.innerHTML = '<i class="fas fa-play me-1"></i>Запущен';
+                    runButton.style.display = 'none';
+                    stopButton.style.display = 'inline-block';
+                    
+                    // Добавляем в список запущенных
+                    const runningItem = scriptItem.cloneNode(true);
+                    runningItem.querySelector('.script-actions').innerHTML = `
+                        <button class="btn btn-danger btn-sm stop-script" data-script="${scriptName}">
+                            <i class="fas fa-stop me-1"></i>Остановить
+                        </button>
+                    `;
+                    runningScripts.appendChild(runningItem);
+                } else {
+                    scriptItem.classList.remove('script-running');
+                    scriptItem.classList.add('script-stopped');
+                    statusBadge.className = 'badge bg-secondary script-status-badge';
+                    statusBadge.innerHTML = '<i class="fas fa-stop me-1"></i>Остановлен';
+                    runButton.style.display = 'inline-block';
+                    stopButton.style.display = 'none';
+                }
+            });
+            
+            // Если нет запущенных скриптов
+            if (runningScripts.children.length === 0) {
+                const noRunning = document.createElement('li');
+                noRunning.className = 'list-group-item text-center py-3 text-muted';
+                noRunning.id = 'no-running-scripts';
+                noRunning.innerHTML = '<i class="fas fa-info-circle me-2"></i>Нет запущенных скриптов';
+                runningScripts.appendChild(noRunning);
+            }
+            
+            // Обновляем обработчики событий
+            document.querySelectorAll('.run-script').forEach(button => {
+                button.addEventListener('click', function() {
+                    const scriptName = this.getAttribute('data-script');
+                    runScript(scriptName);
+                });
+            });
+            
+            document.querySelectorAll('.stop-script').forEach(button => {
+                button.addEventListener('click', function() {
+                    const scriptName = this.getAttribute('data-script');
+                    stopScript(scriptName);
+                });
+            });
+        }
+
+        function runScript(scriptName) {
+            if (window.notifications) {
+                window.notifications.info(`Запуск скрипта ${scriptName}...`);
+            }
+            
+            fetch(`/scripts/run/${scriptName}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (window.notifications) {
+                            window.notifications.success(`Скрипт ${scriptName} успешно запущен`);
+                        }
+                        updateScriptsStatus();
+                    } else {
+                        if (window.notifications) {
+                            window.notifications.error(`Ошибка запуска скрипта: ${data.error}`);
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    if (window.notifications) {
+                        window.notifications.error('Ошибка при запуске скрипта');
+                    }
+                });
+        }
+
+        function stopScript(scriptName) {
+            if (window.notifications) {
+                window.notifications.info(`Остановка скрипта ${scriptName}...`);
+            }
+            
+            fetch(`/scripts/stop/${scriptName}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (window.notifications) {
+                            window.notifications.success(`Скрипт ${scriptName} успешно остановлен`);
+                        }
+                        updateScriptsStatus();
+                    } else {
+                        if (window.notifications) {
+                            window.notifications.error(`Ошибка остановки скрипта: ${data.error}`);
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    if (window.notifications) {
+                        window.notifications.error('Ошибка при остановке скрипта');
+                    }
+                });
+        }
+    </script>
+</body>
+</html> 

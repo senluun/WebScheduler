@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ filename }} - Просмотр лог-файла - Система отчётов</title>
+    <link rel="icon" type="image/svg+xml" href="/static/logo_sfr.svg">
+    <link href="{{ url_for('static', filename='bootstrap-5.3.6-dist/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='fontawesome-free-6.7.2-web/css/all.min.css') }}" rel="stylesheet">
+    <script src="{{ url_for('static', filename='notifications.js') }}"></script>
+    <style>
+        .log-container {
+            background-color: var(--light-bg);
+            border: 1px solid var(--light-border);
+            border-radius: 8px;
+            padding: 20px;
+            max-height: 70vh;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--light-text);
+        }
+        .dark-theme .log-container {
+            background-color: var(--dark-card);
+            border-color: var(--dark-border);
+            color: var(--dark-text);
+        }
+        .log-info {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            padding: 15px 20px;
+            background-color: rgba(0, 0, 0, 0.05);
+            border-radius: 8px;
+            border: 1px solid var(--light-border);
+        }
+        .dark-theme .log-info {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-color: var(--dark-border);
+        }
+        .log-info-item {
+            margin-right: 20px;
+        }
+        .log-info-item:last-child {
+            margin-right: 0;
+        }
+        .log-info-label {
+            font-weight: bold;
+            margin-right: 5px;
+            color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <!-- Переключатель темы -->
+    <button class="theme-toggle" onclick="toggleTheme()" title="Переключить тему">
+        <i class="fas fa-moon" id="theme-icon"></i>
+    </button>
+
+    <!-- Заголовок -->
+    <div class="header-flex">
+        <img src="/static/logo_sfr.svg" alt="СФР" class="header-logo">
+        <h1 class="header-title">Просмотр лог-файла</h1>
+        <div class="header-spacer">
+            <a href="{{ url_for('logs_directory', directory=directory) }}" class="btn btn-outline-light btn-sm me-2">
+                <i class="fas fa-arrow-left"></i> Назад
+            </a>
+            <a href="{{ url_for('index') }}" class="btn btn-outline-light btn-sm">
+                <i class="fas fa-home"></i> Главная
+            </a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-12">
+                <h2>
+                    <i class="fas fa-file-lines text-primary me-2"></i>
+                    {{ filename }}
+                </h2>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Информация о файле</h5>
+            </div>
+            <div class="card-body">
+                <div class="log-info">
+                    <div class="log-info-item">
+                        <span class="log-info-label">Каталог:</span>
+                        <span>{{ directory }}</span>
+                    </div>
+                    <div class="log-info-item">
+                        <span class="log-info-label">Размер:</span>
+                        <span>{{ size }}</span>
+                    </div>
+                    <div class="log-info-item">
+                        <span class="log-info-label">Обновлен:</span>
+                        <span>{{ updated }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="d-flex justify-content-end mb-3">
+            <button class="btn btn-danger" onclick="showConfirm('Вы уверены, что хотите удалить этот файл логов?', () => { deleteLogFile('{{ directory }}', '{{ filename }}'); });">
+                <i class="fas fa-trash me-2"></i>Удалить файл
+            </button>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-file-code me-2"></i>Содержимое лога</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="log-container">{{ content }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для подтверждения -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmModalLabel">Подтверждение</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                </div>
+                <div class="modal-body" id="confirmModalBody">
+                    <!-- Текст подтверждения -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" id="confirmModalOk">ОК</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Функция переключения темы
+        function toggleTheme() {
+            const body = document.body;
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (body.classList.contains('dark-theme')) {
+                body.classList.remove('dark-theme');
+                themeIcon.className = 'fas fa-moon';
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.classList.add('dark-theme');
+                themeIcon.className = 'fas fa-sun';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Загрузка сохраненной темы
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTheme = localStorage.getItem('theme');
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-theme');
+                themeIcon.className = 'fas fa-sun';
+            } else {
+                document.body.classList.remove('dark-theme');
+                themeIcon.className = 'fas fa-moon';
+            }
+        });
+
+        // Инициализация уведомлений
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.notifications) {
+                window.notifications.init();
+            }
+        });
+
+        function showConfirm(msg, onOk) {
+            document.getElementById('confirmModalBody').textContent = msg;
+            const modal = new bootstrap.Modal(document.getElementById('confirmModal'));
+            const okBtn = document.getElementById('confirmModalOk');
+            okBtn.onclick = function() {
+                modal.hide();
+                onOk();
+            };
+            modal.show();
+        }
+
+        function deleteLogFile(directory, filename) {
+            if (window.notifications) {
+                window.notifications.info('Удаление файла...');
+            }
+            
+            fetch(`/logs/delete/${directory}/${filename}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (window.notifications) {
+                            window.notifications.success('Файл успешно удален');
+                        }
+                        // Перенаправляем на страницу директории
+                        setTimeout(() => {
+                            window.location.href = `/logs/${directory}`;
+                        }, 1000);
+                    } else {
+                        if (window.notifications) {
+                            window.notifications.error(`Ошибка удаления: ${data.error}`);
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    if (window.notifications) {
+                        window.notifications.error('Ошибка при удалении файла');
+                    }
+                });
+        }
+    </script>
+</body>
+</html> 

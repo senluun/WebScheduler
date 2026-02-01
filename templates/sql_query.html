@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>SQL-редактор</title>
+    <link rel="icon" type="image/svg+xml" href="/static/logo_sfr.svg">
+    <link href="/static/bootstrap-5.3.6-dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/style.css" rel="stylesheet">
+    <link href="/static/fontawesome-free-6.7.2-web/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/codemirror-5.65.19/lib/codemirror.css">
+    <link rel="stylesheet" href="/static/codemirror-5.65.19/theme/eclipse.css">
+    <style>
+        .CodeMirror { height: 200px; font-size: 16px; }
+    </style>
+</head>
+<body>
+<div class="header-flex">
+    <img src="/static/logo_sfr.svg" alt="СФР" class="header-logo logo-sfr-contour">
+    <h1 class="header-title">SQL-редактор</h1>
+    <div class="header-spacer"></div>
+</div>
+<div class="container mt-4">
+    <a href="/" class="btn btn-outline-secondary mb-3"><i class="fa fa-arrow-left me-2"></i>На главную</a>
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h4 class="mb-3">Выполнить SQL-запрос</h4>
+                    {% if message %}
+                        <div class="alert alert-{{ 'success' if success else 'danger' }}">{{ message }}</div>
+                    {% endif %}
+                    <form method="post">
+                        <div class="mb-3">
+                            <label for="connection_id" class="form-label">Подключение</label>
+                            <select class="form-select" id="connection_id" name="connection_id" required>
+                                <option value="" disabled selected>Выберите подключение...</option>
+                                {% for idx, conn in enumerate(connections) %}
+                                    <option value="{{ idx }}">{{ db_presets_map[conn.db_preset_id].name if db_presets_map[conn.db_preset_id] else conn.db_preset_id }} ({{ conn.login }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="db_password" class="form-label">Пароль к БД</label>
+                            <input type="password" class="form-control" id="db_password" name="db_password" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="sql" class="form-label">SQL-запрос</label>
+                            <textarea id="sql" name="sql" class="form-control" rows="6" required>{{ sql or '' }}</textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="delimiter" class="form-label">Разделитель для экспорта</label>
+                            <select class="form-select" id="delimiter" name="delimiter">
+                                <option value="," {% if delimiter=="," %}selected{% endif %}>, (запятая)</option>
+                                <option value=";" {% if delimiter==";" %}selected{% endif %}>; (точка с запятой)</option>
+                                <option value="\t" {% if delimiter=="\t" %}selected{% endif %}>\t (табуляция)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Выполнить</button>
+                    </form>
+                </div>
+            </div>
+            {% if result %}
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5 class="mb-3">Результат</h5>
+                        {% if result.error %}
+                            <div class="alert alert-danger">{{ result.error }}</div>
+                        {% elif result.rows %}
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-sm">
+                                    <thead>
+                                        <tr>
+                                            {% for col in result.columns %}
+                                                <th>{{ col }}</th>
+                                            {% endfor %}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for row in result.rows %}
+                                            <tr>
+                                                {% for cell in row %}
+                                                    <td>{{ cell }}</td>
+                                                {% endfor %}
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <form method="post" action="/sql_query/export">
+                                <input type="hidden" name="connection_id" value="{{ last_connection_id }}">
+                                <input type="hidden" name="db_password" value="{{ last_db_password }}">
+                                <input type="hidden" name="sql" value="{{ last_sql }}">
+                                <input type="hidden" name="delimiter" value="{{ last_delimiter }}">
+                                <button type="submit" class="btn btn-outline-success"><i class="fa fa-download me-1"></i>Скачать результат (CSV)</button>
+                            </form>
+                        {% else %}
+                            <div class="alert alert-info">Нет данных для отображения.</div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<script src="/static/bootstrap-5.3.6-dist/js/bootstrap.min.js"></script>
+<script src="/static/codemirror-5.65.19/lib/codemirror.js"></script>
+<script src="/static/codemirror-5.65.19/mode/sql/sql.js"></script>
+<script src="/static/codemirror-5.65.19/addon/edit/matchbrackets.js"></script>
+<script src="/static/codemirror-5.65.19/addon/selection/active-line.js"></script>
+<script src="/static/codemirror-5.65.19/addon/comment/comment.js"></script>
+<script src="/static/codemirror-5.65.19/addon/comment/continuecomment.js"></script>
+<script>
+    var editor = CodeMirror.fromTextArea(document.getElementById('sql'), {
+        mode: { name: 'sql', lineComment: '--', blockCommentStart: '/*', blockCommentEnd: '*/' },
+        theme: 'eclipse',
+        lineNumbers: true,
+        indentWithTabs: true,
+        smartIndent: true,
+        matchBrackets: true,
+        autofocus: true,
+        lineWrapping: true,
+        extraKeys: {
+            'Ctrl-/': 'toggleComment',
+            'Cmd-/': 'toggleComment',
+            'Ctrl-.': 'toggleBlockComment',
+            'Cmd-.': 'toggleBlockComment',
+            'Ctrl-Shift-/': 'toggleBlockComment',
+            'Cmd-Shift-/': 'toggleBlockComment'
+        }
+    });
+</script>
+</body>
+</html> 

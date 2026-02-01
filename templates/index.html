@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Главная - Система отчётов</title>
+    <link rel="icon" type="image/svg+xml" href="/static/logo_sfr.svg">
+    <link href="{{ url_for('static', filename='bootstrap-5.3.6-dist/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='fontawesome-free-6.7.2-web/css/all.min.css') }}" rel="stylesheet">
+    <script src="{{ url_for('static', filename='notifications.js') }}"></script>
+</head>
+<body>
+    <!-- Переключатель темы -->
+    <button class="theme-toggle" onclick="toggleTheme()" title="Переключить тему">
+        <i class="fas fa-moon" id="theme-icon"></i>
+    </button>
+
+    <!-- Заголовок -->
+    <div class="header-flex">
+        <img src="/static/logo_sfr.svg" alt="СФР" class="header-logo">
+        <h1 class="header-title">Система отчётов</h1>
+        <div class="header-spacer">
+            <a href="{{ url_for('logout') }}" class="btn btn-outline-light btn-sm btn-logout">
+                <i class="fas fa-sign-out-alt"></i> Выйти
+            </a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row">
+            <!-- Основные разделы -->
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-folder-open me-2"></i>Основные разделы</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="section-list">
+                            <a href="{{ url_for('section', folder='life_events') }}" class="card-link">
+                                <div class="card-section card-blue big-section-btn compact-section">
+                                    <i class="fas fa-heartbeat themed-icon"></i>
+                                    <span class="section-blue-text">Жизненные события</span>
+                                </div>
+                            </a>
+                            
+                            <a href="{{ url_for('section', folder='notifications') }}" class="card-link">
+                                <div class="card-section card-blue big-section-btn compact-section">
+                                    <i class="fas fa-bell themed-icon"></i>
+                                    <span class="section-blue-text">Уведомления</span>
+                                </div>
+                            </a>
+                            
+                            <a href="{{ url_for('section', folder='reports') }}" class="card-link">
+                                <div class="card-section card-blue big-section-btn compact-section">
+                                    <i class="fas fa-chart-line themed-icon"></i>
+                                    <span class="section-blue-text">Отчёты</span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Инструменты -->
+            <div class="col-lg-4">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-tools me-2"></i>Инструменты</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-3">
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary btn-scripts-custom">
+                                <i class="fas fa-tachometer-alt script-icon"></i>
+                                Дашборд
+                            </a>
+                            
+                            <a href="{{ url_for('search') }}" class="btn btn-outline-primary btn-scripts-custom">
+                                <i class="fas fa-search script-icon"></i>
+                                Поиск
+                            </a>
+                            
+                            <a href="{{ url_for('scripts') }}" class="btn btn-outline-primary btn-scripts-custom">
+                                <i class="fas fa-play script-icon"></i>
+                                Скрипты
+                            </a>
+                            
+                            <a href="{{ url_for('sql_scripts_page') }}" class="btn btn-outline-primary btn-scripts-custom">
+                                <i class="fas fa-database script-icon"></i>
+                                SQL запросы
+                            </a>
+                            
+                            <a href="{{ url_for('logs_page') }}" class="btn btn-outline-primary btn-scripts-custom">
+                                <i class="fas fa-file-alt script-icon"></i>
+                                Логи
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Функция переключения темы
+        function toggleTheme() {
+            const body = document.body;
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (body.classList.contains('dark-theme')) {
+                body.classList.remove('dark-theme');
+                themeIcon.className = 'fas fa-moon';
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.classList.add('dark-theme');
+                themeIcon.className = 'fas fa-sun';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Загрузка сохраненной темы
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTheme = localStorage.getItem('theme');
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-theme');
+                themeIcon.className = 'fas fa-sun';
+            } else {
+                document.body.classList.remove('dark-theme');
+                themeIcon.className = 'fas fa-moon';
+            }
+        });
+
+        // Инициализация уведомлений
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.notifications) {
+                window.notifications.init();
+            }
+        });
+    </script>
+</body>
+</html> 
